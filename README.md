@@ -12,14 +12,18 @@
 
 ---
 
-## 大分区 ubootmod 固件
+## TR3000 v1 128M 新版 SN 固件
 
-本仓库默认编译的 ubootmod 固件为 112M 分区，若你想编译 122M 分区固件，请将 `diy-part2.sh` 中取消以下注释：
+本仓库的 GitHub Actions 现在默认构建 `128M-Ubootmod`，对应 Cudy TR3000 v1 128M 新版 SN。固件使用 ubootmod 布局，并在 `diy-part2.sh` 中把 UBI 分区和镜像上限从 112M 同步调整为覆盖到 NAND 尾部的 122M：
 
 ```sh
-# set ubi to 122M
-# sed -i 's/reg = <0x5c0000 0x7000000>;/reg = <0x5c0000 0x7a40000>;/' target/linux/mediatek/dts/mt7981b-cudy-tr3000-v1-ubootmod.dts
+reg = <0x5c0000 0x7a40000>;
+IMAGE_SIZE := 125184k
 ```
+
+刷写时必须使用文件名含 `cudy_tr3000-v1-ubootmod-squashfs-sysupgrade.bin` 的镜像，并在 DHCP U-Boot 中选择 **122M/max UBI** 布局。不要把普通 128M 原厂布局或 256M 镜像刷入本机。分区布局和代理应用都发生了变化，首次切换建议不保留旧配置，并提前备份配置和 ART/Factory 等校准分区。
+
+122M 是整个 UBI 分区大小，不等于 LuCI 中显示的可用空间。内核、只读 SquashFS、UBI 管理开销、坏块预留以及预装软件都会占用空间；从 112M 改到 122M 最多只增加约 10M 原始容量。若仍需要远大于几十 MB 的可写空间，应使用 USB 存储配置 extroot，而不是继续扩大 128M NAND 的分区。
 
 ---
 
@@ -55,10 +59,12 @@ echo 1 > /sys/class/gpio/modem_power/value
 
 ## 第三方软件包
 
-- [OpenClash](https://github.com/vernesong/OpenClash)
+- [Passwall2 26.8.7-1](https://github.com/Openwrt-Passwall/openwrt-passwall2/releases/tag/26.8.7-1)
+  - `luci-app-passwall2_26.8.7-r1_all.ipk`
+  - `luci-i18n-passwall2-zh-cn_26.8.7_all.ipk`
+  - 从 `passwall_packages_ipk_aarch64_cortex-a53.zip` 选取 Xray、sing-box、ChinaDNS-NG、GeoView、TCPing、GeoIP/GeoSite 等组件
 - [Bandix](https://github.com/timsaya/luci-app-bandix)
-- [luci-theme-aurora](https://github.com/eamonxg/luci-theme-aurora)
-- [luci-app-aurora-config](https://github.com/eamonxg/luci-app-aurora-config)
+- luci-theme-material（默认主题）
 - luci-app-ttyd
 - luci-app-upnp
 - kmod-usb-net-cdc-ether
@@ -76,6 +82,8 @@ echo 1 > /sys/class/gpio/modem_power/value
 ## 编译注意事项
 
 GitHub Actions 存储有限，大型软件包（如 sing-box 或 alist）建议使用预编译方式，而不是源码编译，即在编译过程中加入已经编译好现成软件包。否则你应该会碰到超长编译时间 + 超出 Action 储存。示例：
+
+本仓库的 Passwall2 已按这一方式处理：`scripts/prepare-passwall2.sh` 下载官方发布文件、校验 SHA-256，只把适合 `aarch64_cortex-a53` 且实际需要的核心解包进固件。OpenClash、Aurora 主题及其配置组件已移除。
 
 ```sh
 # 创建存储二进制文件的目录

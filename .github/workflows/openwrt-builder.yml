@@ -12,7 +12,7 @@ on:
         description: '编译设备型号'
         required: true
         type: choice
-        default: 'all'
+        default: '128M-Ubootmod'
         options:
           - '256M'
           - '128M'
@@ -231,6 +231,11 @@ jobs:
             
             # 4. 刷新配置并下载
             make defconfig
+            if [ "$DEV" = "128M-Ubootmod" ]; then
+              grep -qx 'CONFIG_PACKAGE_luci-app-passwall2-prebuilt=y' .config
+              grep -q 'reg = <0x5c0000 0x7a40000>;' target/linux/mediatek/dts/mt7981b-cudy-tr3000-v1-ubootmod.dts
+              sed -n '/define Device\/cudy_tr3000-v1-ubootmod/,/endef/p' target/linux/mediatek/image/filogic.mk | grep -q 'IMAGE_SIZE := 125184k'
+            fi
             make download -j$(nproc)
             
             # 5. 开始编译

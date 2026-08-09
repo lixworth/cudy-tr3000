@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 #
 # https://github.com/P3TERX/Actions-OpenWrt
 # File name: diy-part1.sh
@@ -18,12 +19,14 @@
 #echo 'src-git passwall https://github.com/xiaorouji/openwrt-passwall' >>feeds.conf.default
 
 # Copy custom local packages into OpenWrt tree so they are available during build
-if [ -d "$GITHUB_WORKSPACE/package/luci-compat-keep" ]; then
+if [ -d "$GITHUB_WORKSPACE/package" ]; then
   mkdir -p package
-  cp -r "$GITHUB_WORKSPACE/package/luci-compat-keep" package/
+  cp -r "$GITHUB_WORKSPACE/package/." package/
 fi
 
-git clone https://github.com/eamonxg/luci-theme-aurora package/luci-theme-aurora
-git clone https://github.com/eamonxg/luci-app-aurora-config package/luci-app-aurora-config
 git clone https://github.com/timsaya/luci-app-bandix package/luci-app-bandix
 git clone https://github.com/timsaya/openwrt-bandix package/openwrt-bandix
+
+case "${DEVICE_INPUT:-}" in
+  128M-Ubootmod|all|"") bash "$GITHUB_WORKSPACE/scripts/prepare-passwall2.sh" ;;
+esac
